@@ -1,0 +1,29 @@
+# deixa o repositório público para a banca acessar
+# adiciona um .gitignore adequado para Laravel
+
+# garante que esses arquivos NÃO sobem
+.env
+.env.testing
+storage/api-docs/
+vendor/
+
+# Cache e compilados do Laravel
+/bootstrap/cache/*.php
+/storage/*.key
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+
+# Swagger gerado
+storage/api-docs/   # gerado via php artisan l5-swagger:generate
+
+# IDE e sistema operacional
+.idea/
+.vscode/
+*.DS_Store
+Thumbs.db
+
+# Testes
+.phpunit.cache
+.phpunit.result.cache

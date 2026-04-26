@@ -1,0 +1,80 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: tvshow_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_pgsql, pgsql
+          coverage: none
+
+      - name: Criar diretórios necessários
+        run: |
+            mkdir -p bootstrap/cache
+            mkdir -p storage/framework/cache/data
+            mkdir -p storage/framework/sessions
+            mkdir -p storage/framework/views
+            mkdir -p storage/logs
+            chmod -R 775 bootstrap/cache
+            chmod -R 775 storage
+
+      - name: Instalar dependências
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Gerar .env.testing
+        run: |
+          cat > .env.testing << EOF
+          APP_ENV=testing
+          APP_DEBUG=true
+          APP_KEY=${{ secrets.APP_KEY }}
+
+          DB_CONNECTION=pgsql
+          DB_HOST=localhost
+          DB_PORT=5432
+          DB_DATABASE=tvshow_test
+          DB_USERNAME=postgres
+          DB_PASSWORD=postgres
+
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+
+          CACHE_STORE=array
+          SESSION_DRIVER=array
+          QUEUE_CONNECTION=sync
+          EOF
+
+      - name: Executar migrations no banco de testes
+        run: php artisan migrate --env=testing --force
+
+      - name: Rodar testes unitários
+        run: php artisan test --testsuite=Unit
+
+      - name: Rodar testes de feature
+        run: php artisan test --testsuite=Feature
